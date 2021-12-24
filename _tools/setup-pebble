@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+set -x
+
+cd /tmp
+
+git clone https://github.com/letsencrypt/pebble
+cd pebble
+
+git checkout 2c26e5bac888b5418c53dbea203fbdf9d7516104 --
+go build ./cmd/pebble
+
+doas -u root mv pebble /usr/local/bin/pebble
+doas -u root setcap cap_net_bind_service+ep /usr/local/bin/pebble
+
+rm -rf /tmp/pebble

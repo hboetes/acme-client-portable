@@ -22,15 +22,25 @@
 #include <netinet/in.h>
 
 #include <ctype.h>
-#include <err.h>
 #include <limits.h>
 #include <netdb.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <tls.h>
 #include <unistd.h>
+
+#include "compat.h"
+
+#if WITH_LIBTLS
+# include <tls.h>
+# if ENABLE_TEST_BUILD
+#  include <openssl/x509.h>
+# endif
+#else
+# include <openssl/ssl.h>
+# include <openssl/err.h>
+#endif
 
 #include "http.h"
 #include "extern.h"
@@ -59,12 +69,20 @@ struct	http {
 	struct source	   src;    /* endpoint (raw) host */
 	char		  *path;   /* path to request */
 	char		  *host;   /* name of endpoint host */
+#if WITH_LIBTLS
 	struct tls	  *ctx;    /* if TLS */
+#else
+	SSL		  *ssl;    /* if TLS (openssl version) */
+#endif
 	writefp		   writer; /* write function */
 	readfp		   reader; /* read function */
 };
 
+#if WITH_LIBTLS
 struct tls_config *tlscfg;
+#else
+static SSL_CTX *ssl_ctx;
+#endif
 
 static ssize_t
 dosysread(char *buf, size_t sz, const struct http *http)
@@ -93,6 +111,7 @@ dotlsread(char *buf, size_t sz, const struct http *http)
 {
 	ssize_t	 rc;
 
+#if WITH_LIBTLS
 	do {
 		rc = tls_read(http->ctx, buf, sz);
 	} while (rc == TLS_WANT_POLLIN || rc == TLS_WANT_POLLOUT);
@@ -100,6 +119,29 @@ dotlsread(char *buf, size_t sz, const struct http *http)
 	if (rc == -1)
 		warnx("%s: tls_read: %s", http->src.ip,
 		    tls_error(http->ctx));
+#else
+try_read:
+	rc = SSL_read(http->ssl, buf, sz);
+	if (rc <= 0) {
+		switch (SSL_get_error(http->ssl, rc)) {
+		case SSL_ERROR_ZERO_RETURN:
+			rc = 0;
+			break;
+		case SSL_ERROR_WANT_READ:
+		case SSL_ERROR_SYSCALL:
+			if (errno == EINTR || errno == EAGAIN) {
+				goto try_read;
+			}
+			/* Fall-through */
+		default:
+			break;
+		}
+	}
+
+	if (rc == -1) {
+		ERR_print_errors_fp(stderr);
+	}
+#endif
 	return rc;
 }
 
@@ -108,6 +150,7 @@ dotlswrite(const void *buf, size_t sz, const struct http *http)
 {
 	ssize_t	 rc;
 
+#if WITH_LIBTLS
 	do {
 		rc = tls_write(http->ctx, buf, sz);
 	} while (rc == TLS_WANT_POLLIN || rc == TLS_WANT_POLLOUT);
@@ -115,12 +158,39 @@ dotlswrite(const void *buf, size_t sz, const struct http *http)
 	if (rc == -1)
 		warnx("%s: tls_write: %s", http->src.ip,
 		    tls_error(http->ctx));
+#else
+try_write:
+	rc = SSL_write(http->ssl, buf, sz);
+	if (rc <= 0) {
+		switch (SSL_get_error(http->ssl, rc)) {
+		case SSL_ERROR_ZERO_RETURN:
+			rc = 0;
+			break;
+		case SSL_ERROR_WANT_READ:
+		case SSL_ERROR_SYSCALL:
+			if (errno == EINTR || errno == EAGAIN) {
+				goto try_write;
+			}
+			/* Fall-through */
+		default:
+			break;
+		}
+	}
+
+	if (rc == -1) {
+		ERR_print_errors_fp(stderr);
+	}
+#endif
+
 	return rc;
 }
 
 int
 http_init(void)
 {
+	const char *ca_file = 0;
+
+#if WITH_LIBTLS
 	if (tlscfg != NULL)
 		return 0;
 
@@ -130,7 +200,15 @@ http_init(void)
 		goto err;
 	}
 
-	if (tls_config_set_ca_file(tlscfg, tls_default_ca_cert_file()) == -1) {
+# if ENABLE_TEST_BUILD
+	ca_file = getenv(X509_get_default_cert_file_env());
+# endif
+
+	if (!ca_file) {
+		ca_file = tls_default_ca_cert_file();
+	}
+
+	if (tls_config_set_ca_file(tlscfg, ca_file) == -1) {
 		warn("tls_config_set_ca_file: %s", tls_config_error(tlscfg));
 		goto err;
 	}
@@ -142,6 +220,47 @@ http_init(void)
 	tlscfg = NULL;
 
 	return -1;
+#else
+	if (ssl_ctx != NULL)
+		return 0;
+
+	ssl_ctx = SSL_CTX_new(TLS_client_method());
+	if (ssl_ctx == NULL) {
+		warn("SSL_CTX_new");
+		goto err;
+	}
+
+	if (SSL_CTX_set_min_proto_version(ssl_ctx, TLS1_2_VERSION) != 1) {
+		warn("SSL_CTX_set_min_proto_version");
+		goto err;
+	}
+
+# if defined(LIBRESSL_VERSION_NUMBER) && ENABLE_TEST_BUILD
+	ca_file = getenv(X509_get_default_cert_file_env());
+# endif
+
+	if (ca_file) {
+		if (SSL_CTX_load_verify_locations(ssl_ctx, ca_file, 0) != 1) {
+			warn("SSL_CTX_load_verify_locations");
+			goto err;
+		}
+	} else {
+		if (SSL_CTX_set_default_verify_paths(ssl_ctx) != 1) {
+			warn("SSL_CTX_set_default_verify_paths");
+			goto err;
+		}
+	}
+
+	SSL_CTX_set_verify(ssl_ctx, SSL_VERIFY_PEER, NULL);
+
+	return 0;
+
+ err:
+	SSL_CTX_free(ssl_ctx);
+	ssl_ctx = NULL;
+
+	return -1;
+#endif
 }
 
 static ssize_t
@@ -183,6 +302,7 @@ http_disconnect(struct http *http)
 {
 	int rc;
 
+#if WITH_LIBTLS
 	if (http->ctx != NULL) {
 		/* TLS connection. */
 		do {
@@ -190,14 +310,38 @@ http_disconnect(struct http *http)
 		} while (rc == TLS_WANT_POLLIN || rc == TLS_WANT_POLLOUT);
 
 		tls_free(http->ctx);
+		http->ctx = 0;
 	}
+#else
+	if (http->ssl != NULL) {
+		char buf[256];
+
+		/* TLS connection. */
+		rc = SSL_shutdown(http->ssl);
+		switch (rc) {
+		case 0:
+			rc = SSL_read(http->ssl, buf, sizeof(buf));
+			if (rc <= 0) {
+				ERR_print_errors_fp(stderr);
+			}
+			break;
+		case 1:
+			break;
+		default:
+			ERR_print_errors_fp(stderr);
+			break;
+		}
+
+		SSL_free(http->ssl);
+		http->ssl = 0;
+	}
+#endif
 	if (http->fd != -1) {
 		if (close(http->fd) == -1)
 			warn("%s: close", http->src.ip);
 	}
 
 	http->fd = -1;
-	http->ctx = NULL;
 }
 
 void
@@ -302,6 +446,7 @@ again:
 	http->writer = dotlswrite;
 	http->reader = dotlsread;
 
+#if WITH_LIBTLS
 	if ((http->ctx = tls_client()) == NULL) {
 		warn("tls_client");
 		goto err;
@@ -316,6 +461,22 @@ again:
 		    http->host, tls_error(http->ctx));
 		goto err;
 	}
+#else
+	if ((http->ssl = SSL_new(ssl_ctx)) == NULL) {
+		warn("SSL_new");
+		goto err;
+	}
+
+	if (SSL_set_fd(http->ssl, http->fd) != 1) {
+		warn("SSL_set_fd");
+		goto err;
+	}
+
+	if (SSL_connect(http->ssl) != 1) {
+		ERR_print_errors_fp(stderr);
+		goto err;
+	}
+#endif
 
 	return http;
 err:

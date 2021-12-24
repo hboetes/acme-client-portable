@@ -18,13 +18,14 @@
 #include <sys/socket.h>
 
 #include <ctype.h>
-#include <err.h>
 #include <libgen.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+
+#include "compat.h"
 
 #include "extern.h"
 #include "parse.h"
@@ -79,8 +80,10 @@ main(int argc, char *argv[])
 			goto usage;
 		}
 
+#if !ENABLE_TEST_BUILD
 	if (getuid() != 0)
 		errx(EXIT_FAILURE, "must be run as root");
+#endif
 
 	/* parse config file */
 	if ((conf = parse_config(conffile, popts)) == NULL)

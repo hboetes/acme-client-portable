@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+set -x
+
+ALSO_DISTCHECK=1 ./check-

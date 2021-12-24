@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+set -x
+
+VER=3.4.2
+TGZ=libressl-$VER.tar.gz
+SRC=${TGZ%.tar.gz}
+DIR=/tmp/libressl
+
+mkdir -p "$DIR"
+cd "$DIR"
+
+curl -sSfLO https://ftp.openbsd.org/pub/OpenBSD/LibreSSL/"$TGZ"
+sha512sum -c <<'EOF'
+ae91a840b29330681dc2a4f55a9bd760e6fe1bdfb3399017aae3a16bd21b413e97cbb8ba504400f0a1f42757f6128b3fa763d06bae4fc9f2b9dbeea867a57ad2  libressl-3.4.2.tar.gz
+EOF
+
+(
+	tar -xf "$TGZ"
+	cd "$SRC"
+
+	./configure --prefix="$DIR"/install-full
+	make -j8
+	make install
+)
+rm -rf "$SRC"
+
+(
+	tar -xf "$TGZ"
+	cd "$SRC"
+
+	./configure --prefix="$DIR"/install-libtls-only --enable-libtls-only
+	make -j8
+	make install
+)
+rm -rf "$SRC"

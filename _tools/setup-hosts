@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+set -x
+
+doas -u root tee /etc/hosts <<'EOF'
+127.0.0.1 localhost
+127.0.0.1 acme-client-test1
+127.0.0.1 acme-client-test2
+127.0.0.1 acme-client-test3
+127.0.0.1 acme-client-test4
+EOF

@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+set -x
+
+SSLDIR=/tmp/libressl/install-full
+
+./check- \
+	--with-openssl="$SSLDIR" \
+	LDFLAGS="-Wl,-rpath $SSLDIR/lib"

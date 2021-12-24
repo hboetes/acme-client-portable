@@ -25,10 +25,8 @@
 
 %{
 #include <sys/types.h>
-#include <sys/queue.h>
 #include <sys/stat.h>
 #include <ctype.h>
-#include <err.h>
 #include <errno.h>
 #include <limits.h>
 #include <stdarg.h>
@@ -39,6 +37,9 @@
 
 #include "parse.h"
 #include "extern.h"
+
+#define ACMECLIENT_PARSER
+#include "compat.h"
 
 TAILQ_HEAD(files, file)		 files = TAILQ_HEAD_INITIALIZER(files);
 static struct file {

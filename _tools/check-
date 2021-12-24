@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+set -x
+
+[ -e check- ] || {
+	echo >&2 'You must run this script from inside _tools directory.'
+	exit 1
+}
+
+srcdir=$(cd ".." && pwd)
+builddir=/tmp/acme-client-check.$$
+
+mkdir "$builddir"
+cd "$builddir"
+
+"$srcdir"/configure --enable-devel --enable-test-build "$@"
+make
+make check
+
+if [ "${ALSO_DISTCHECK:-0}" -eq 1 ]; then
+	make GZIP_ENV= distcheck
+fi
+
+rm -rf "$builddir"

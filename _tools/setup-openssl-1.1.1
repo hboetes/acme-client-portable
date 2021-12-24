@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+set -x
+
+VER=1.1.1m
+TGZ=openssl-$VER.tar.gz
+SRC=${TGZ%.tar.gz}
+DIR=/tmp/openssl-1.1.1
+
+mkdir -p "$DIR"
+cd "$DIR"
+
+curl -sSfLO https://www.openssl.org/source/"$TGZ"
+sha512sum -c <<'EOF'
+ba0ef99b321546c13385966e4a607734df38b96f6ed45c4c67063a5f8d1482986855279797a6920d9f86c2ec31ce3e104dcc62c37328caacdd78aec59aa66156  openssl-1.1.1m.tar.gz
+EOF
+
+(
+	tar -xf "$TGZ"
+	cd "$SRC"
+
+	./config --prefix="$DIR"/install
+	make -j8
+	make install
+)
+rm -rf "$SRC"

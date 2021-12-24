@@ -1,0 +1,29 @@
+# Globs
+*.o
+*.tar.gz
+
+# Directories
+/.deps
+/autom4te.cache
+/build
+/build-*
+/build-aux
+/usr.sbin/acme-client/.deps
+
+# Files
+/acme-client
+/usr.sbin/acme-client/.dirstamp
+/usr.sbin/acme-client/parse.c
+Makefile
+Makefile.in
+test-suite.log
+
+/aclocal.m4
+/config.h
+/config.h.in
+/config.h.in~
+/config.log
+/config.status
+/configure
+/configure~
+/stamp-h1

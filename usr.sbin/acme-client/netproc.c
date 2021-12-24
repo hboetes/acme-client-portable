@@ -17,13 +17,16 @@
 
 #include <assert.h>
 #include <ctype.h>
-#include <err.h>
 #include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-#include <tls.h>
-#include <vis.h>
+
+#include "compat.h"
+
+#if WITH_LIBTLS
+# include <tls.h>
+#endif
 
 #include "http.h"
 #include "extern.h"
@@ -687,10 +690,12 @@ netproc(int kfd, int afd, int Cfd, int cfd, int dfd, int rfd,
 	memset(&paths, 0, sizeof(struct capaths));
 	memset(&c, 0, sizeof(struct conn));
 
+#if WITH_LIBTLS
 	if (unveil(tls_default_ca_cert_file(), "r") == -1) {
 		warn("unveil %s", tls_default_ca_cert_file());
 		goto out;
 	}
+#endif
 
 	if (pledge("stdio inet rpath", NULL) == -1) {
 		warn("pledge");

@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+set -x
+
+. "$abs_srcdir/tests/test.inc"
+
+
+
+./acme-client -f "$tmpd/acme-client.conf" acme-client-test3
+
+[ "$(show_crt acme-client-test3 | grep DNS:)" \
+= '                DNS:acme-client-test3, DNS:acme-client-test4' ]

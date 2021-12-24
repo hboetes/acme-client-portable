@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+set -x
+
+apk add \
+	alpine-sdk \
+	bison \
+	doas \
+	go \
+	libcap \
+	linux-headers \
+	nginx \
+	openssl-dev \
+	perl
+
+adduser -D user
+
+echo 'permit nopass user' >/etc/doas.d/user.conf

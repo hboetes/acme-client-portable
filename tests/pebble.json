@@ -1,0 +1,12 @@
+{
+	"pebble": {
+		"listenAddress": "127.0.0.1:443",
+		"managementListenAddress": "127.0.0.1:15000",
+		"certificate": "@TMPD@/ssl.crt",
+		"privateKey": "@TMPD@/ssl.key",
+		"httpPort": 5002,
+		"tlsPort": 5001,
+		"ocspResponderURL": "",
+		"externalAccountBindingRequired": false
+	}
+}
