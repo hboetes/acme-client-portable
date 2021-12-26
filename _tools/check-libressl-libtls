@@ -6,8 +6,6 @@ SSLDIR=/tmp/libressl/install-full
 TLSDIR=/tmp/libressl/install-full
 
 ./check- \
-	--with-libtls \
+	--with-libtls="$TLSDIR" \
 	--with-openssl="$SSLDIR" \
-	LIBTLS_CFLAGS=-I"$TLSDIR"/include \
-	LIBTLS_LIBS=-L"$TLSDIR"/lib\ -ltls \
 	LDFLAGS="-Wl,-rpath $SSLDIR/lib"

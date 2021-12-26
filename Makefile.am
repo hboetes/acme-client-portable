@@ -30,9 +30,9 @@ acme_client_SOURCES = \
 	usr.sbin/acme-client/util.c
 
 acme_client_CPPFLAGS = -I$(srcdir)/usr.sbin/acme-client
-acme_client_CFLAGS = @OPENSSL_INCLUDES@ @LIBTLS_CFLAGS@
+acme_client_CFLAGS = @OPENSSL_INCLUDES@ @LIBTLS_INCLUDES@
 acme_client_LDADD = @OPENSSL_LIBS@ @LIBTLS_LIBS@
-acme_client_LDFLAGS = @OPENSSL_LDFLAGS@
+acme_client_LDFLAGS = @OPENSSL_LDFLAGS@ @LIBTLS_LDFLAGS@
 
 AM_TESTS_ENVIRONMENT = abs_srcdir=$(abs_srcdir) srcdir=$(srcdir)
 TESTS = \

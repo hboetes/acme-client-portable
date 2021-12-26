@@ -98,10 +98,9 @@ AC_ARG_ENABLE(
 AS_IF([test "x$enable_test_build" = xyes],
 	[AC_DEFINE([ENABLE_TEST_BUILD], [1], [Define if you want to do test build])])
 
-AC_ARG_WITH([libtls], AS_HELP_STRING([--with-libtls], [Use libtls]))
-AS_IF([test "x$with_libtls" = xyes],
-	[PKG_CHECK_MODULES([LIBTLS], [libtls])
-	 AC_DEFINE([WITH_LIBTLS], [1], [Define if you want to use libtls])])
+AC_ARG_ENABLE([libtls], AS_HELP_STRING([--enable-libtls], [Use libtls]))
+AS_IF([test "x$enable_libtls" = xyes || test "x$with_libtls" != x],
+	[AX_CHECK_LIBTLS([], [AC_MSG_ERROR([Libtls not found.])])])
 
 AC_CONFIG_FILES([Makefile])
 
