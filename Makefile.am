@@ -37,14 +37,18 @@ acme_client_LDFLAGS = @OPENSSL_LDFLAGS@ @LIBTLS_LDFLAGS@
 AM_TESTS_ENVIRONMENT = abs_srcdir=$(abs_srcdir) srcdir=$(srcdir)
 TESTS = \
 	tests/test-alternative-names \
-	tests/test-basic
+	tests/test-basic-ecdsa \
+	tests/test-basic-rsa
 
 EXTRA_DIST = \
-	tests/acme-client.conf \
+	tests/acme-client.conf.alternative-names \
+	tests/acme-client.conf.basic-ecdsa \
+	tests/acme-client.conf.basic-rsa \
 	tests/nginx.conf \
 	tests/pebble.json \
 	tests/test-alternative-names \
-	tests/test-basic \
+	tests/test-basic-ecdsa \
+	tests/test-basic-rsa \
 	tests/test.inc
 
 AM_DISTCHECK_CONFIGURE_FLAGS = --enable-test-build

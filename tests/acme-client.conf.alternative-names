@@ -1,0 +1,14 @@
+api_url="https://localhost/dir"
+authority letsencrypt {
+	api url $api_url
+	account key "@TMPD@/account.key" ecdsa
+}
+
+domain acme-client-test3 {
+	domain key "@TMPD@/acme-client-test3.key" ecdsa
+	domain full chain certificate "@TMPD@/acme-client-test3.crt"
+
+	alternative names { acme-client-test4 }
+
+	challengedir "@TMPD@/acme-challenge"
+}

@@ -28,6 +28,18 @@
 #include <openssl/rand.h>
 #include <openssl/err.h>
 
+#ifdef LIBRESSL_VERSION_NUMBER
+# define COMPAT_OPENSSL_get_n(r) (r->n)
+# define COMPAT_OPENSSL_get_e(r) (r->e)
+#else
+# define COMPAT_OPENSSL_get_n(r) (RSA_get0_n(r))
+# define COMPAT_OPENSSL_get_e(r) (RSA_get0_e(r))
+#endif
+
+#if OPENSSL_VERSION_MAJOR >= 3
+# include <openssl/core_names.h>
+#endif
+
 #include "compat.h"
 
 #include "extern.h"
@@ -76,16 +88,36 @@ static char *
 op_thumb_rsa(EVP_PKEY *pkey)
 {
 	char	*exp = NULL, *mod = NULL, *json = NULL;
-	RSA	*r;
+
+#if OPENSSL_VERSION_MAJOR >= 3
+	BIGNUM  *n = 0, *e = 0;
+
+	if      (!EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_RSA_N, &n))
+		warnx("EVP_PKEY_get_bn_param N");
+	else if (!EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_RSA_E, &e))
+		warnx("EVP_PKEY_get_bn_param E");
+#else
+	RSA	      *r;
+	const BIGNUM  *n = 0, *e = 0;
 
 	if ((r = EVP_PKEY_get0_RSA(pkey)) == NULL)
 		warnx("EVP_PKEY_get0_RSA");
-	else if ((mod = bn2string(COMPAT_OPENSSL_get_n(r))) == NULL)
+	else if ((n = COMPAT_OPENSSL_get_n(r)) == NULL)
 		warnx("bn2string");
-	else if ((exp = bn2string(COMPAT_OPENSSL_get_e(r))) == NULL)
+	else if ((e = COMPAT_OPENSSL_get_e(r)) == NULL)
+		warnx("bn2string");
+#endif
+	else if ((mod = bn2string(n)) == NULL)
+		warnx("bn2string");
+	else if ((exp = bn2string(e)) == NULL)
 		warnx("bn2string");
 	else if ((json = json_fmt_thumb_rsa(exp, mod)) == NULL)
 		warnx("json_fmt_thumb_rsa");
+
+#if OPENSSL_VERSION_MAJOR >= 3
+	BN_clear_free(n);
+	BN_clear_free(e);
+#endif
 
 	free(exp);
 	free(mod);
@@ -100,10 +132,16 @@ static char *
 op_thumb_ec(EVP_PKEY *pkey)
 {
 	BIGNUM	*X = NULL, *Y = NULL;
-	EC_KEY	*ec = NULL;
 	char	*x = NULL, *y = NULL;
 	char	*json = NULL;
 
+#if OPENSSL_VERSION_MAJOR >= 3
+	if      (!EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_EC_PUB_X, &X))
+		warnx("EVP_PKEY_get_bn_param X");
+	else if (!EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_EC_PUB_Y, &Y))
+		warnx("EVP_PKEY_get_bn_param Y");
+#else
+	EC_KEY	*ec = NULL;
 	if ((ec = EVP_PKEY_get0_EC_KEY(pkey)) == NULL)
 		warnx("EVP_PKEY_get0_EC_KEY");
 	else if ((X = BN_new()) == NULL)
@@ -113,6 +151,7 @@ op_thumb_ec(EVP_PKEY *pkey)
 	else if (!EC_POINT_get_affine_coordinates(EC_KEY_get0_group(ec),
 	    EC_KEY_get0_public_key(ec), X, Y, NULL))
 		warnx("EC_POINT_get_affine_coordinates");
+#endif
 	else if ((x = bn2string(X)) == NULL)
 		warnx("bn2string");
 	else if ((y = bn2string(Y)) == NULL)
@@ -197,7 +236,13 @@ op_sign_rsa(char **prot, EVP_PKEY *pkey, const char *nonce, const char *url)
 {
 	char	*exp = NULL, *mod = NULL;
 	int	rc = 0;
-	RSA	*r;
+
+#if OPENSSL_VERSION_MAJOR >= 3
+	BIGNUM  *n = 0, *e = 0;
+#else
+	RSA	      *r;
+	const BIGNUM  *n = 0, *e = 0;
+#endif
 
 	*prot = NULL;
 
@@ -206,11 +251,22 @@ op_sign_rsa(char **prot, EVP_PKEY *pkey, const char *nonce, const char *url)
 	 * Finally, format the header combined with the nonce.
 	 */
 
+#if OPENSSL_VERSION_MAJOR >= 3
+	if      (!EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_RSA_N, &n))
+		warnx("EVP_PKEY_get_bn_param N");
+	else if (!EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_RSA_E, &e))
+		warnx("EVP_PKEY_get_bn_param E");
+#else
 	if ((r = EVP_PKEY_get0_RSA(pkey)) == NULL)
 		warnx("EVP_PKEY_get0_RSA");
-	else if ((mod = bn2string(COMPAT_OPENSSL_get_n(r))) == NULL)
+	else if ((n = COMPAT_OPENSSL_get_n(r)) == NULL)
 		warnx("bn2string");
-	else if ((exp = bn2string(COMPAT_OPENSSL_get_e(r))) == NULL)
+	else if ((e = COMPAT_OPENSSL_get_e(r)) == NULL)
+		warnx("bn2string");
+#endif
+	else if ((mod = bn2string(n)) == NULL)
+		warnx("bn2string");
+	else if ((exp = bn2string(e)) == NULL)
 		warnx("bn2string");
 	else if ((*prot = json_fmt_protected_rsa(exp, mod, nonce, url)) == NULL)
 		warnx("json_fmt_protected_rsa");
@@ -226,12 +282,21 @@ static int
 op_sign_ec(char **prot, EVP_PKEY *pkey, const char *nonce, const char *url)
 {
 	BIGNUM	*X = NULL, *Y = NULL;
-	EC_KEY	*ec = NULL;
 	char	*x = NULL, *y = NULL;
 	int	rc = 0;
 
+#if OPENSSL_VERSION_MAJOR < 3
+	EC_KEY	*ec = NULL;
+#endif
+
 	*prot = NULL;
 
+#if OPENSSL_VERSION_MAJOR >= 3
+	if      (!EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_EC_PUB_X, &X))
+		warnx("EVP_PKEY_get_bn_param X");
+	else if (!EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_EC_PUB_Y, &Y))
+		warnx("EVP_PKEY_get_bn_param Y");
+#else
 	if ((ec = EVP_PKEY_get0_EC_KEY(pkey)) == NULL)
 		warnx("EVP_PKEY_get0_EC_KEY");
 	else if ((X = BN_new()) == NULL)
@@ -241,6 +306,7 @@ op_sign_ec(char **prot, EVP_PKEY *pkey, const char *nonce, const char *url)
 	else if (!EC_POINT_get_affine_coordinates(EC_KEY_get0_group(ec),
 	    EC_KEY_get0_public_key(ec), X, Y, NULL))
 		warnx("EC_POINT_get_affine_coordinates");
+#endif
 	else if ((x = bn2string(X)) == NULL)
 		warnx("bn2string");
 	else if ((y = bn2string(Y)) == NULL)
@@ -266,7 +332,11 @@ op_sign(int fd, EVP_PKEY *pkey, enum acctop op)
 {
 	EVP_MD_CTX		*ctx = NULL;
 	const EVP_MD		*evp_md = NULL;
+#if OPENSSL_VERSION_MAJOR < 3
 	EC_KEY			*ec;
+#else
+	BIGNUM                  *ec_p = 0;
+#endif
 	ECDSA_SIG		*ec_sig = NULL;
 	const BIGNUM		*ec_sig_r = NULL, *ec_sig_s = NULL;
 	int			 cc, rc = 0;
@@ -382,11 +452,23 @@ op_sign(int fd, EVP_PKEY *pkey, enum acctop op)
 		}
 		break;
 	case EVP_PKEY_EC:
+#if OPENSSL_VERSION_MAJOR >= 3
+		if (EVP_PKEY_get_int_param(pkey, OSSL_PKEY_PARAM_EC_CHAR2_M, &degree))
+			;
+		else if (EVP_PKEY_get_bn_param(pkey, OSSL_PKEY_PARAM_EC_P, &ec_p)) {
+			degree = BN_num_bits(ec_p);
+			BN_clear_free(ec_p);
+		} else {
+			warnx("could not get degree");
+			goto out;
+		}
+#else
 		if ((ec = EVP_PKEY_get0_EC_KEY(pkey)) == NULL) {
 			warnx("EVP_PKEY_get0_EC_KEY");
 			goto out;
 		}
 		degree = EC_GROUP_get_degree(EC_KEY_get0_group(ec));
+#endif
 		bn_len = (degree + 7) / 8;
 
 		digp = dig; /* d2i_ECDSA_SIG advances digp */

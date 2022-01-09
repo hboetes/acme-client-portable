@@ -38,7 +38,6 @@
 #include "parse.h"
 #include "extern.h"
 
-#define ACMECLIENT_PARSER
 #include "compat.h"
 
 TAILQ_HEAD(files, file)		 files = TAILQ_HEAD_INITIALIZER(files);

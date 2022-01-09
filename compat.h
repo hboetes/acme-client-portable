@@ -8,21 +8,6 @@
 
 #include "compat_vis.h"
 
-/* OpenSSL symbols pollute parser */
-#ifndef ACMECLIENT_PARSER
-
-# ifdef LIBRESSL_VERSION_NUMBER
-/* If we are using libressl, preserve the openbsd's code. */
-#   define COMPAT_OPENSSL_get_n(r) (r->n)
-#   define COMPAT_OPENSSL_get_e(r) (r->e)
-# else
-#  include <openssl/rsa.h>
-
-#  define COMPAT_OPENSSL_get_n(r) (RSA_get0_n(r))
-#  define COMPAT_OPENSSL_get_e(r) (RSA_get0_e(r))
-# endif
-#endif
-
 #if !HAVE_PLEDGE
 # define pledge(x, y) 0
 #endif

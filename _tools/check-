@@ -21,4 +21,4 @@ if [ "${ALSO_DISTCHECK:-0}" -eq 1 ]; then
 	make GZIP_ENV= distcheck
 fi
 
-rm -rf "$builddir"
+#rm -rf "$builddir"

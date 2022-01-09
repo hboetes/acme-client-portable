@@ -31,7 +31,7 @@ cleanup() {
 
 	wait
 
-	rm -rf "$tmpd"
+	#rm -rf "$tmpd"
 
 	exit "$ec"
 }
@@ -73,4 +73,5 @@ pid_nginx=$!
 # TODO: Proper wait for pebble and nginx
 sleep 3
 
-sed -Ee 's~@TMPD@~'"$tmpd"'~' "$tdir/acme-client.conf" >"$tmpd/acme-client.conf"
+sed -Ee 's~@TMPD@~'"$tmpd"'~' \
+	"$tdir/acme-client.conf.${0##*test-}" >"$tmpd/acme-client.conf"

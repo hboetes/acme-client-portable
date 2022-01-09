@@ -18,6 +18,7 @@
 
 #include <err.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 #include <openssl/evp.h>
@@ -26,6 +27,10 @@
 #include <openssl/ecdsa.h>
 #include <openssl/ec.h>
 #include <openssl/obj_mac.h>
+
+#if OPENSSL_VERSION_MAJOR >= 3
+# include <openssl/encoder.h>
+#endif
 
 #include "key.h"
 
@@ -78,9 +83,37 @@ out:
 EVP_PKEY *
 ec_key_create(FILE *f, const char *fname)
 {
+#if OPENSSL_VERSION_MAJOR < 3
 	EC_KEY		*eckey = NULL;
+#endif
 	EVP_PKEY	*pkey = NULL;
 
+#if OPENSSL_VERSION_MAJOR >= 3
+	const char *curve_name;
+	OSSL_ENCODER_CTX *ectx = 0;
+
+	if (!(curve_name = OSSL_EC_curve_nid2name(ECCTYPE))) {
+		warnx("OSSL_EC_curve_nid2name");
+		goto err;
+	}
+
+	if (!(pkey = EVP_EC_gen(curve_name))) {
+		warnx("EVP_EC_gen");
+		goto err;
+	}
+
+	ectx = OSSL_ENCODER_CTX_new_for_pkey(pkey, EVP_PKEY_KEYPAIR,
+		"PEM", 0, 0);
+	if (!ectx) {
+		warnx("OSSL_ENCODER_CTX_new_for_pkey");
+		goto err;
+	}
+
+	if (!OSSL_ENCODER_to_fp(ectx, f)) {
+		warnx("%s: OSSL_ENCODER_to_fp", fname);
+		goto err;
+	}
+#else
 	if ((eckey = EC_KEY_new_by_curve_name(ECCTYPE)) == NULL ) {
 		warnx("EC_KEY_new_by_curve_name");
 		goto err;
@@ -114,14 +147,20 @@ ec_key_create(FILE *f, const char *fname)
 	}
 
 	warnx("%s: PEM_write_ECPrivateKey", fname);
+#endif
 
 	goto out;
 
 err:
+#if OPENSSL_VERSION_MAJOR < 3
 	EC_KEY_free(eckey);
+#endif
 	EVP_PKEY_free(pkey);
 	pkey = NULL;
 out:
+#if OPENSSL_VERSION_MAJOR >= 3
+	OSSL_ENCODER_CTX_free(ectx);
+#endif
 	return pkey;
 }
 

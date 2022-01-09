@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+set -x
+
+SSLDIR=/tmp/openssl-3.0/install
+TLSDIR=/tmp/libressl/install-libtls-only
+
+./check- \
+	--with-libtls="$TLSDIR" \
+	--with-openssl="$SSLDIR" \
+	LDFLAGS="-Wl,-rpath $SSLDIR/lib -Wl,-rpath $TLSDIR/lib"

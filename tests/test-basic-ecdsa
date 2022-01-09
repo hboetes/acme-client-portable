@@ -17,3 +17,17 @@ set -x
 
 [ "$(show_crt acme-client-test2 | grep DNS:)" \
 = '                DNS:acme-client-test2' ]
+
+
+
+./acme-client -Ff "$tmpd/acme-client.conf" acme-client-test1
+
+[ "$(show_crt acme-client-test1 | grep DNS:)" \
+= '                DNS:acme-client-test1' ]
+
+
+
+./acme-client -Ff "$tmpd/acme-client.conf" acme-client-test2
+
+[ "$(show_crt acme-client-test2 | grep DNS:)" \
+= '                DNS:acme-client-test2' ]
