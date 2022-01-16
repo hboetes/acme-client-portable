@@ -1,4 +1,4 @@
-/*	$Id: acctproc.c,v 1.22 2021/11/18 17:26:43 tb Exp $ */
+/*	$Id: acctproc.c,v 1.23 2022/01/14 09:20:18 tb Exp $ */
 /*
  * Copyright (c) 2016 Kristaps Dzonsons <kristaps@bsd.lv>
  *
@@ -27,14 +27,6 @@
 #include <openssl/rsa.h>
 #include <openssl/rand.h>
 #include <openssl/err.h>
-
-#ifdef LIBRESSL_VERSION_NUMBER
-# define COMPAT_OPENSSL_get_n(r) (r->n)
-# define COMPAT_OPENSSL_get_e(r) (r->e)
-#else
-# define COMPAT_OPENSSL_get_n(r) (RSA_get0_n(r))
-# define COMPAT_OPENSSL_get_e(r) (RSA_get0_e(r))
-#endif
 
 #if OPENSSL_VERSION_MAJOR >= 3
 # include <openssl/core_names.h>
@@ -102,9 +94,9 @@ op_thumb_rsa(EVP_PKEY *pkey)
 
 	if ((r = EVP_PKEY_get0_RSA(pkey)) == NULL)
 		warnx("EVP_PKEY_get0_RSA");
-	else if ((n = COMPAT_OPENSSL_get_n(r)) == NULL)
+	else if ((n = RSA_get0_n(r)) == NULL)
 		warnx("bn2string");
-	else if ((e = COMPAT_OPENSSL_get_e(r)) == NULL)
+	else if ((e = RSA_get0_e(r)) == NULL)
 		warnx("bn2string");
 #endif
 	else if ((mod = bn2string(n)) == NULL)
@@ -259,9 +251,9 @@ op_sign_rsa(char **prot, EVP_PKEY *pkey, const char *nonce, const char *url)
 #else
 	if ((r = EVP_PKEY_get0_RSA(pkey)) == NULL)
 		warnx("EVP_PKEY_get0_RSA");
-	else if ((n = COMPAT_OPENSSL_get_n(r)) == NULL)
+	else if ((n = RSA_get0_n(r)) == NULL)
 		warnx("bn2string");
-	else if ((e = COMPAT_OPENSSL_get_e(r)) == NULL)
+	else if ((e = RSA_get0_e(r)) == NULL)
 		warnx("bn2string");
 #endif
 	else if ((mod = bn2string(n)) == NULL)
