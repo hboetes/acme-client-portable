@@ -17,6 +17,8 @@ tasks:
       cd acme-client-portable/_tools && ./setup
   - reconf: |
       cd acme-client-portable && autoreconf -i
+  - system: |
+      cd acme-client-portable/_tools && ./check-system
   - libressl: |
       cd acme-client-portable/_tools && ./check-libressl
   - libressl-libtls: |
