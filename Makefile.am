@@ -41,6 +41,8 @@ TESTS = \
 	tests/test-basic-rsa
 
 EXTRA_DIST = \
+	INSTALL \
+	README \
 	tests/acme-client.conf.alternative-names \
 	tests/acme-client.conf.basic-ecdsa \
 	tests/acme-client.conf.basic-rsa \
