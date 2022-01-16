@@ -1,0 +1,33 @@
+image: alpine/latest
+packages:
+  - autoconf
+  - automake
+  - bison
+  - curl
+  - doas
+  - go
+  - gzip
+  - libcap
+  - linux-headers
+  - nginx
+  - openssl-dev
+  - perl
+tasks:
+  - doas: |
+      echo 'permit nopass build' | sudo tee /etc/doas.d/user.conf
+  - setup: |
+      cd acme-client-portable/_tools && ./setup
+  - reconf: |
+      cd acme-client-portable && autoreconf -i
+  - libressl: |
+      cd acme-client-portable/_tools && ./check-libressl
+  - libressl-libtls: |
+      cd acme-client-portable/_tools && ./check-libressl-libtls
+  - openssl-1_1_1: |
+      cd acme-client-portable/_tools && ./check-openssl-1.1.1
+  - openssl-1_1_1-libtls: |
+      cd acme-client-portable/_tools && ./check-openssl-1.1.1-libtls
+  - openssl-3_0: |
+      cd acme-client-portable/_tools && ./check-openssl-3.0
+  - openssl-3_0-libtls: |
+      cd acme-client-portable/_tools && ./check-openssl-3.0-libtls
