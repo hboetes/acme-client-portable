@@ -1,0 +1,5 @@
+1.3.0
+-----
+
+Complete re-port fixing multiple bugs in the process. All users are recommended
+to upgrade.

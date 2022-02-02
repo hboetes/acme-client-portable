@@ -1,6 +1,6 @@
 AC_PREREQ([2.69])
 
-AC_INIT([acme-client],[1.3.0-rc1],[wolf@wolfsden.cz])
+AC_INIT([acme-client],[1.3.0],[wolf@wolfsden.cz])
 
 AC_CONFIG_SRCDIR([usr.sbin/acme-client/main.c],
 	[usr.sbin/acme-client/acctproc.c],
