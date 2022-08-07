@@ -2,7 +2,7 @@
 set -eu
 set -x
 
-VER=3.4.2
+VER=3.5.3
 TGZ=libressl-$VER.tar.gz
 SRC=${TGZ%.tar.gz}
 DIR=/tmp/libressl
@@ -11,8 +11,8 @@ mkdir -p "$DIR"
 cd "$DIR"
 
 curl -sSfLO https://ftp.openbsd.org/pub/OpenBSD/LibreSSL/"$TGZ"
-sha512sum -c <<'EOF'
-ae91a840b29330681dc2a4f55a9bd760e6fe1bdfb3399017aae3a16bd21b413e97cbb8ba504400f0a1f42757f6128b3fa763d06bae4fc9f2b9dbeea867a57ad2  libressl-3.4.2.tar.gz
+sha512sum -c <<EOF
+19f97f7c2b5cb4591ee6f191255b441373176b1b6539aa6ac2cd54494a14beaf126b151eb2f0b7fb650796fc0e37e2a9b1508ca50722adc7107c460904a5dbb7  libressl-$VER.tar.gz
 EOF
 
 (
