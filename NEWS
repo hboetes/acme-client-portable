@@ -1,3 +1,12 @@
+1.3.2
+-----
+
+* Newlines inside `alternative names' are now allowed
+* Encode SANs before printing
+* Fix few memory leaks
+* Minor correctness fixes
+* Code clean up and simplifications
+
 1.3.1
 -----
 
