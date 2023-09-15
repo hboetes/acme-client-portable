@@ -1,4 +1,7 @@
 image: alpine/edge
+environment:
+  # gcc has false positive
+  CFLAGS: -Wno-error=use-after-free
 packages:
   - autoconf
   - automake

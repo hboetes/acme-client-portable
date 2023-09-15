@@ -1,4 +1,7 @@
 image: archlinux
+environment:
+  # gcc has false positive
+  CFLAGS: -Wno-error=use-after-free
 packages:
   - curl
   - go
