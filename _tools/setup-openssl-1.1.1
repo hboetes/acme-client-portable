@@ -2,7 +2,7 @@
 set -eu
 set -x
 
-VER=1.1.1m
+VER=1.1.1w
 TGZ=openssl-$VER.tar.gz
 SRC=${TGZ%.tar.gz}
 DIR=/tmp/openssl-1.1.1
@@ -11,8 +11,8 @@ mkdir -p "$DIR"
 cd "$DIR"
 
 curl -sSfLO https://www.openssl.org/source/"$TGZ"
-sha512sum -c <<'EOF'
-ba0ef99b321546c13385966e4a607734df38b96f6ed45c4c67063a5f8d1482986855279797a6920d9f86c2ec31ce3e104dcc62c37328caacdd78aec59aa66156  openssl-1.1.1m.tar.gz
+sha256sum -c <<EOF
+cf3098950cb4d853ad95c0841f1f9c6d3dc102dccfcacd521d93925208b76ac8  openssl-$VER.tar.gz
 EOF
 
 (

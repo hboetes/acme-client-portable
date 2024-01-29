@@ -7,7 +7,8 @@ cd /tmp
 git clone https://github.com/letsencrypt/pebble
 cd pebble
 
-git checkout 2c26e5bac888b5418c53dbea203fbdf9d7516104 --
+# v2.4.0
+git checkout 4752651a6d4bae669ebcefec00236d4379ca6ecb --
 go build ./cmd/pebble
 
 doas -u root mv pebble /usr/local/bin/pebble
