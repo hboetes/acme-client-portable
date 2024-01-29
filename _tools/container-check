@@ -1,9 +1,0 @@
-#!/bin/sh
-set -eu
-set -x
-
-cd /x/_tools
-
-for check in check-?*; do
-	./"$check"
-done
