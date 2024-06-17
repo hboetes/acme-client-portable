@@ -2,7 +2,7 @@
 set -eu
 set -x
 
-VER=3.0.12
+VER=3.0.14
 TGZ=openssl-$VER.tar.gz
 SRC=${TGZ%.tar.gz}
 DIR=/tmp/openssl-3.0
@@ -12,7 +12,7 @@ cd "$DIR"
 
 curl -sSfLO https://www.openssl.org/source/"$TGZ"
 sha256sum -c <<EOF
-f93c9e8edde5e9166119de31755fc87b4aa34863662f67ddfcba14d0b6b69b61  openssl-$VER.tar.gz
+eeca035d4dd4e84fc25846d952da6297484afa0650a6f84c682e39df3a4123ca  openssl-$VER.tar.gz
 EOF
 
 (
