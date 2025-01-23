@@ -1,3 +1,13 @@
+1.3.4
+-----
+
+* Use strvisx instead of manual filtering of dangerous characters
+* Unify duplicate code for RSA and EC key generation
+* Minor code cleanup
+* Remove sigpipe handler (no idea why)
+* Show URI from Location header when run with -v
+* Print account URI on first creation of an account key
+
 1.3.3
 -----
 
