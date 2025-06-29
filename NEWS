@@ -1,3 +1,11 @@
+1.3.5
+-----
+
+* Retry on "badNonce" error
+* Retry on "processing" status
+* Allow port numbers in API URLs
+* Remove HTTP support since RFC 8555 mandates HTTPS
+
 1.3.4
 -----
 
