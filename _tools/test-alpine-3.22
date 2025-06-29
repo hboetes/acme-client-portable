@@ -47,5 +47,7 @@ case ${PHASE-0} in
 	./check-openssl-1.1.1-libtls
 	./check-openssl-3.0
 	./check-openssl-3.0-libtls
+	./check-openssl-3.5
+	./check-openssl-3.5-libtls
 	;;
 esac

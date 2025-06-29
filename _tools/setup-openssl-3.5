@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+set -x
+
+VER=3.5.0
+TGZ=openssl-$VER.tar.gz
+SRC=${TGZ%.tar.gz}
+DIR=/tmp/openssl-3.5
+
+mkdir -p "$DIR"
+cd "$DIR"
+
+curl -sSfLO https://www.openssl.org/source/"$TGZ"
+sha256sum -c <<EOF
+344d0a79f1a9b08029b0744e2cc401a43f9c90acd1044d09a530b4885a8e9fc0  openssl-$VER.tar.gz
+EOF
+
+(
+	tar -xf "$TGZ"
+	cd "$SRC"
+
+	./config --prefix="$DIR"/install
+	make -j8
+	make install
+
+	cd "$DIR"/install
+	ln -s lib64 lib
+)
+rm -rf "$SRC"
