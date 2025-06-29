@@ -11,7 +11,7 @@ OpenBSD's source tree.
 Building
 --------
 
-Source tarballs can be downloaded from https://data.wolfsden.cz/sources/.
+Tarballs can be downloaded from https://files.wolfsden.cz/releases/acme-client/.
 Unless stated otherwise, documentation assumes that you are building from the
 tarballs and not from git.
 
